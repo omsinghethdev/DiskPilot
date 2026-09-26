@@ -79,7 +79,7 @@ disk_exists(){
         return 0
     else
         log "WARN" "disk" "Disk $disk_name does not exist" 
-        json_error "invalid-disk" "Disk $disk_name does not exist"
+        json_error "invalid-disk" "Disk $disk_name doesn't exist"
         return 1
     fi
 }
