@@ -49,3 +49,38 @@ partition_list(){
         return 1 
     fi
 }
+
+# Description:Gives the information about the  partition
+# Arguments: $1 - partition name
+# Returns: JSON on stdout. Success: json_success with partiton data, exit 0. Failure: json_error, exit 1
+# Notes:
+
+partition_information(){
+    local partition="$1"
+
+    if [ -z "${partition}" ]; then
+        log "WARN" "partition" "No argument passed"
+        json_error "invalid-partition" "No argument entered"
+        return 1
+    fi
+
+    if [ -b "/dev/$partition" ] && [ "$(lsblk -dn -o TYPE "/dev/$partition")" = "part" ]; then
+        local info
+        info=$(lsblk -J -d  -o NAME,SIZE,FSTYPE,TYPE,MOUNTPOINT,UUID,PARTUUID /dev/$partition | jq  '.blockdevices[0]')
+            if [ -z "${info}" ]; then
+                log "INFO" "partiton" "Information is empty"
+                json_error "invalid-info" "INFO is not available"
+                return 1
+            else
+                log "INFO" "partition" "Partition $partition data found"
+                json_success "${info}"
+                return 0
+            fi
+    else
+        log "WARN" "partition" "Partition $partition doesn't exist"
+        json_error "invalid-partition" "Partition $partition doesn't exist"
+        return 1
+    fi
+    
+     
+}
