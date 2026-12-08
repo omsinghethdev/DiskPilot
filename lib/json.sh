@@ -1,4 +1,4 @@
-json_success() {
+ json_success() {
     echo "{\"status\":\"ok\",\"data\":$1}"
 }
 

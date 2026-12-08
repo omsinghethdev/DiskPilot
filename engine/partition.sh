@@ -1,3 +1,4 @@
+
 SCRIPT_DIR=$(dirname "${BASH_SOURCE[0]}")
 source ${SCRIPT_DIR}/../lib/log.sh
 source ${SCRIPT_DIR}/../lib/json.sh
@@ -83,4 +84,85 @@ partition_information(){
     fi
     
      
+} 
+
+# Description: Creating partion table for a disk
+# Arguments:
+#   $1 - disk name
+#   $2 - type of table(gpt/msdos)
+# Returns:
+#   Success (exit 0): JSON with disk name and the table type created
+#   Error (exit 1): JSON with and error message saying what went wrong 
+# Notes:
+#   - DESTRUCTIVE: writing a new table erases the old partition map
+#   - Refuses to run if the disk already has a partition table (no force option)
+#   - Refuses if the disk or any of its partitions is mounted.
+#   - Only creates the empty table. Partitions and filesystems are separate steps.
+#   - Requires root(parted) and an existing disk device
+
+
+partition_table_create(){
+    local disk="$1"
+    local table_type="$2"
+    local output=''
+
+    if [ $# -ne 2 ]; then
+        log "WARN" "partition" "invalid argument entered"
+        json_error "INVALID_ARGUMENTS"  "two arguments needed"
+        return 1
+    fi
+
+    if [ "${table_type}" != "gpt" ] &&  [ "${table_type}" != "msdos" ]; then
+        log "WARN" "partition" "invalid table type"
+        json_error "INVALID_TABLE_TYPE" "Entered wrong table type"
+        return 1
+    fi
+
+    if [ ! -b "/dev/${disk}" ]; then
+        log "WARN" "partition" "disk doesn't exist"
+        json_error "DISK_UNAVAILABLE" "entered disk doesn't exist"
+        return 1
+    fi
+
+    if [ "$(lsblk -dn -o TYPE "/dev/${disk}")" != 'disk' ]; then
+        log "WARN" "partition" "device is not a disk"
+        json_error "NOT_A_DISK" "entered disk is not a disk"
+        return 1
+    fi
+
+    if [ "$(lsblk -dno PTTYPE "/dev/${disk}")" != '' ]; then
+        log "WARN" "partition" "disk ${disk} already has a partition table exists"
+        json_error "TABLE_ALREADY_EXISTS" "disk ${disk} already has a partition table"
+        return 1
+
+    fi
+
+    if [ "$(lsblk -dno FSTYPE "/dev/${disk}")" != '' ]; then
+        log "WARN" "partition" "disk ${disk} already in use"
+        json_error "DISK_IN_USE" "disk ${disk} already in use"
+        return 1
+    fi
+
+
+    if ! output=$(parted -s "/dev/${disk}" mklabel "${table_type}" 2>&1); then
+        log "ERROR" "partition" "parted failed to execute"
+        json_error "PARTED_FAILED" "parted failed: ${output}"
+        return 1
+
+    fi
+        log "INFO" "partition" "Parted Executed Successfully"
+        json_success "PARTED_SUCCESS" "parted executed successfully"
+        
+
+
+}
+
+
+# Description:
+# Arguments:
+# Returns:
+# Notes:
+
+partition_delete(){
+    
 }
