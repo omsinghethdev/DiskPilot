@@ -1,4 +1,6 @@
 
+
+
 SCRIPT_DIR=$(dirname "${BASH_SOURCE[0]}")
 source ${SCRIPT_DIR}/../lib/log.sh
 source ${SCRIPT_DIR}/../lib/json.sh
@@ -49,6 +51,7 @@ partition_list(){
         json_error "invalid-disk" "Disk $disk_name doesn't exist"
         return 1 
     fi
+
 }
 
 # Description:Gives the information about the  partition
